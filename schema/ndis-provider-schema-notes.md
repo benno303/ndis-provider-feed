@@ -77,3 +77,21 @@ You Heal Pty Ltd" — before the fix). See `ingest/ingest_ndis.py::classify_enti
 - **4 rows** have an unparseable `Head office address` (source value was literally just `AU`).
   `head_office.suburb/state/postcode` are `null` for these rather than a fabricated value —
   schema updated to allow this (see `ndis-provider.schema.json`).
+
+## Source format change, 2026-12-21
+
+The register started spelling out states ("New South Wales") and 24 of the 38 registration
+groups ("Management of Funding for Supports in Participant Plans" for "Plan Management").
+Ingestion maps both back to the short forms, so the feed's values are unchanged. Each pairing
+was checked by comparing which providers held the old and new names. Unmapped values pass
+through, so `validate_feed.py` still blocks a deploy if another new name appears.
+
+2,420 Approved providers now have "Registration is valid until the renewal application is
+processed" in place of an expiry date. `registration_expiry` is `null` for these.
+
+## Titled sole-trader names, 2026-12-22
+
+The classifier also treats legal names starting with a personal title (Mr, Mrs, Ms, Miss,
+Mstr, Mx, Dr) as individuals, unless they contain a company-type word. Known gap: personal
+names with no title ("Jane Citizen") and partnerships ("J Citizen & A Citizen") are still
+classed as organisations, so their legal names are still published.

@@ -22,6 +22,8 @@ LICENCE = "CC BY 4.0 AU"
 # ABR sole-trader convention: "SURNAME, Given Name(s)". Word-boundary exclusion
 # stops names like "Sinclair" or "Vincent" false-positiving on the substring "inc".
 INDIVIDUAL_NAME_RE = re.compile(r"^[A-Za-z'\-]+(\s[A-Za-z'\-]+)?,\s+[A-Za-z'\-]+(\s[A-Za-z'\-]+){0,3}$")
+# The register also writes some sole traders as "Mrs Jane Citizen".
+TITLED_NAME_RE = re.compile(r"^(mr|mrs|ms|miss|mstr|mx|dr)\.?\s", re.IGNORECASE)
 ORG_WORD_RE = re.compile(
     r"\b(pty|ltd|inc|incorporated|association|assoc|trust|corporation|corp|limited|llc|"
     r"foundation|council|group|centre|center|services|industries|enterprises|company|"
@@ -29,7 +31,51 @@ ORG_WORD_RE = re.compile(
     re.IGNORECASE,
 )
 
-ADDRESS_RE = re.compile(r"^(?P<suburb>.+), (?P<state>[A-Z]{2,3}), (?P<postcode>\d{4}), (?P<country>[A-Z]{2})$")
+# From 2026-12-21 the register spells out states and registration groups in full.
+# Both are mapped back to the short forms the feed has always used, so existing
+# queries keep working. Values not listed here pass through unchanged, so
+# validate_feed.py still flags anything new.
+STATE_ABBREVIATIONS = {
+    "New South Wales": "NSW",
+    "Victoria": "VIC",
+    "Queensland": "QLD",
+    "South Australia": "SA",
+    "Western Australia": "WA",
+    "Tasmania": "TAS",
+    "Northern Territory": "NT",
+    "Australian Capital Territory": "ACT",
+}
+CATEGORY_SHORT_NAMES = {
+    "Accommodation/Tenancy Assistance": "Accommodation/Tenancy",
+    "Assistance in coordinating or managing life stages, transitions and supports": "Assist-Life Stage, Transition",
+    "Assistance to access and maintain employment or higher education": "Assist Access/Maintain Employ",
+    "Assistance with daily life tasks in a group or shared living arrangement": "Daily Tasks/Shared Living",
+    "Assistance with daily personal activities": "Assist-Personal Activities",
+    "Assistance with travel/transport arrangements": "Assist-Travel/Transport",
+    "Assistive Equipment for Recreation": "Assistive Equip-Recreation",
+    "Assistive Products for Household Tasks": "Assistive Prod-Household Task",
+    "Assistive Products for Personal Care and Safety": "Assist Prod-Pers Care/Safety",
+    "Communication and Information Equipment": "Comms & Info Equipment",
+    "Customised Prosthetics": "Custom Prosthetics",
+    "Development of daily living and life skills": "Development-Life Skills",
+    "Early Intervention Supports for Early Childhood": "Early Childhood Supports",
+    "Exercise Physiology and Personal Training": "Ex Phys Pers Training",
+    "Group and Centre Based Activities": "Group/Centre Activities",
+    "High Intensity Daily Personal Activities": "Assist Personal Activities High",
+    "Innovative Community Participation": "Innov Community Participation",
+    "Interpreting and Translation": "Interpret/Translate",
+    "Management of Funding for Supports in Participant Plans": "Plan Management",
+    "NDIS Digital Platform": "NDIS digital platform",
+    "Participation in Community, Social and Civic Activities": "Participate Community",
+    "Specialised Support Coordination": "Support Coordination",
+    "Specialised Supported Employment": "Spec Support Employ",
+    "Specialist Positive Behaviour Support": "Behaviour Support",
+}
+
+ADDRESS_RE = re.compile(
+    r"^(?P<suburb>.+), (?P<state>[A-Z]{2,3}|" + "|".join(STATE_ABBREVIATIONS) + r"), (?P<postcode>\d{4}), (?P<country>[A-Z]{2})$"
+)
+OUTLET_STATE_RE = re.compile(r", (" + "|".join(STATE_ABBREVIATIONS) + r")(?=, \d{4}, [A-Z]{2}$)")
 
 MONTHS = {
     "January": "01", "February": "02", "March": "03", "April": "04",
@@ -41,7 +87,7 @@ EXPIRY_RE = re.compile(r"^(\d{1,2}) (\w+) (\d{4})$")
 
 def classify_entity(legal_name: str) -> str:
     name = legal_name.strip()
-    if INDIVIDUAL_NAME_RE.match(name) and not ORG_WORD_RE.search(name):
+    if (INDIVIDUAL_NAME_RE.match(name) or TITLED_NAME_RE.match(name)) and not ORG_WORD_RE.search(name):
         return "individual"
     return "organisation"
 
@@ -65,7 +111,8 @@ def parse_head_office(address: str):
     if not m:
         return {"suburb": None, "state": None, "postcode": None, "country": "AU"}
     d = m.groupdict()
-    return {"suburb": d["suburb"], "state": d["state"], "postcode": d["postcode"], "country": d["country"]}
+    state = STATE_ABBREVIATIONS.get(d["state"], d["state"])
+    return {"suburb": d["suburb"], "state": state, "postcode": d["postcode"], "country": d["country"]}
 
 
 def build_outlet(row: dict):
@@ -75,6 +122,8 @@ def build_outlet(row: dict):
     # (~13% of outlets) — treat that as no address, not a real one.
     if address == "AU":
         address = None
+    if address:
+        address = OUTLET_STATE_RE.sub(lambda m: f", {STATE_ABBREVIATIONS[m.group(1)]}", address)
     phone = row["Outlet phone"].strip() or None
     if name is None and address is None and phone is None:
         return None
@@ -103,7 +152,7 @@ def build_provider(abn: str, rows: list, retrieved_at: str):
         for c in r["Approved registration groups"].split(";"):
             c = c.strip()
             if c:
-                categories.add(c)
+                categories.add(CATEGORY_SHORT_NAMES.get(c, c))
 
     legal_name = first["Legal name"].strip()
     entity_type = classify_entity(legal_name)

@@ -39,7 +39,7 @@
     "registration_expiry": {
       "type": ["string", "null"],
       "format": "date",
-      "description": "ISO 8601 date, parsed from source 'Period of registration in force until' (source format: 'DD Month YYYY')."
+      "description": "ISO 8601 date, parsed from source 'Period of registration in force until' (source format: 'DD Month YYYY'). Null when the source gives no date: since 2026-12-21 some Approved providers show 'Registration is valid until the renewal application is processed' instead."
     },
     "service_categories": {
       "type": "array",
@@ -87,7 +87,7 @@
         ],
         "description": "NOTE: this is a working draft list built from the current extract. Regenerate this enum from a fresh CSV pull at build time rather than hardcoding it long-term — the Commission can add categories."
       },
-      "description": "Parsed by splitting source 'Approved registration groups' on ';' and trimming."
+      "description": "Parsed by splitting source 'Approved registration groups' on ';' and trimming. Since 2026-12-21 the source uses longer names; ingestion maps them to the short names listed here."
     },
     "has_registration_conditions": {
       "type": "boolean",
