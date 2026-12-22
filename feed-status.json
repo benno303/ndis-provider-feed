@@ -1,8 +1,8 @@
 {
-  "retrieved_at": "2026-12-14T06:05:50Z",
-  "providers": 29573,
+  "retrieved_at": "2026-12-22T03:12:52Z",
+  "providers": 29668,
   "by_registration_status": {
-    "Approved": 27358,
-    "Revoked": 2215
+    "Approved": 26888,
+    "Revoked": 2780
   }
 }
