@@ -87,7 +87,7 @@ Full field definitions are in [`schema/ndis-provider.schema.json`](schema/ndis-p
 
 - **Source:** the [NDIS Provider Register](https://www.ndiscommission.gov.au/provider-registration/find-registered-provider) bulk CSV, published by the NDIS Quality and Safeguards Commission.
 - **Coverage (13 Oct 2026):** 29,574 providers. 27,359 are currently Approved; 2,215 have had their registration revoked and are kept for history, but are only returned when you ask for them.
-- **Freshness:** every record carries `last_verified`, the time it was last pulled from the register. [`feed-status.json`](feed-status.json) shows the date and counts of the latest refresh.
+- **Freshness:** every record carries `last_verified`, the time it was last pulled from the register. That isn't when the Commission last changed the record: its file can go weeks without real updates, as it did between mid-October and mid-December 2026. [`feed-status.json`](feed-status.json) shows the date and counts of the latest refresh.
 - **Shape:** the source has one row per outlet. Here those rows are grouped into one record per provider (ABN), with outlets nested. Where a provider's outlets list different service categories, the record includes all of them.
 
 ### Known limitations
@@ -100,7 +100,7 @@ Full field definitions are in [`schema/ndis-provider.schema.json`](schema/ndis-p
 
 ### Privacy
 
-- **Sole traders:** many are registered under their own personal name. For these records (`entity_type: "individual"`), the personal legal name is withheld and only the trading name is shown. The licence would allow republishing it, but finding a provider doesn't need it.
+- **Sole traders:** many are registered under their own personal name. For these records (`entity_type: "individual"`), the legal name is withheld and only the trading name is shown. The licence would allow republishing it, but finding a provider doesn't need it. **This isn't complete:** the register doesn't mark who is a sole trader, so they're picked out by how the name is written. Some personal names, including many partnerships, are still published as organisations, and a trading name can itself be a personal name.
 - **What's logged:** each tool call logs a timestamp, the MCP session ID, the client's user-agent, the client name and version it reports when connecting, and the search parameters. Cloud Run's standard request logs also record IP addresses. Logs are used only to tell real usage apart from automated crawlers, and are deleted after 30 days.
 
 ### Corrections
@@ -110,7 +110,7 @@ This feed mirrors the official register. If a provider's details are wrong, the 
 ## Licence and attribution
 
 - **Code:** [MIT](LICENSE) © 2026 Ben Armstrong.
-- **Data:** contains information from the NDIS Provider Register, © NDIS Quality and Safeguards Commission, used under [Creative Commons Attribution 4.0 Australia (CC BY 4.0 AU)](https://creativecommons.org/licenses/by/4.0/). The data has been restructured (grouped by provider, fields parsed, sole traders' legal names withheld). If you reuse data from this feed, keep that attribution.
+- **Data:** contains information from the NDIS Provider Register, © NDIS Quality and Safeguards Commission, used under [Creative Commons Attribution 4.0 Australia (CC BY 4.0 AU)](https://creativecommons.org/licenses/by/4.0/). The data has been restructured (grouped by provider, fields parsed, sole traders' legal names withheld where they can be identified). If you reuse data from this feed, keep that attribution.
 
 ## Status and feedback
 
